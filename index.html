@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NFV — Narrative Flow Validator</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #071018;
+    --panel: #0d1722;
+    --panel-2: #101d2a;
+    --line: #1f3143;
+    --text: #d7e6f3;
+    --muted: #8aa4bb;
+    --blue: #52d1ff;
+    --green: #69e38f;
+    --yellow: #ffd166;
+    --orange: #ff9a5a;
+    --red: #ff5d73;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+    --shadow: 0 10px 30px rgba(0,0,0,0.25);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at top, #0e1a27 0%, var(--bg) 45%);
+    color: var(--text);
+    font-family: var(--sans);
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 3px,
+      rgba(82, 209, 255, 0.02) 3px,
+      rgba(82, 209, 255, 0.02) 4px
+    );
+    opacity: 0.6;
+    z-index: 0;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 28px;
+  }
+
+  header {
+    display: grid;
+    grid-template-columns: 1.4fr 0.9fr;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+
+  .hero, .meta, .card, .sticky-mini {
+    background: linear-gradient(180deg, rgba(16,29,42,0.98), rgba(12,22,33,0.98));
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+  }
+
+  .hero {
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::after {
+    content: '';
+    position: absolute;
+    right: -60px;
+    top: -60px;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(82,209,255,0.16), transparent 65%);
+  }
+
+  .badge {
+    display: inline-block;
+    font: 700 11px var(--mono);
+    letter-spacing: 0.18em;
+    color: var(--blue);
+    border: 1px solid rgba(82,209,255,0.28);
+    background: rgba(82,209,255,0.08);
+    padding: 6px 10px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    margin: 16px 0 8px;
+    font-size: clamp(32px, 5vw, 56px);
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+  }
+
+  .accent { color: var(--blue); }
+
+  .sub {
+    color: var(--muted);
+    font: 500 14px/1.7 var(--sans);
+    max-width: 76ch;
+    margin-top: 10px;
+  }
+
+  .meta {
+    padding: 22px;
+    display: grid;
+    gap: 14px;
+    align-content: start;
+  }
+
+  .meta .k {
+    font: 700 11px var(--mono);
+    letter-spacing: 0.16em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .meta .v {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  nav {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 0 0 22px;
+  }
+
+  nav button {
+    background: rgba(16,29,42,0.95);
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font: 600 12px var(--mono);
+    letter-spacing: 0.08em;
+    padding: 10px 14px;
+    cursor: pointer;
+  }
+
+  nav button.active,
+  nav button:hover {
+    color: var(--blue);
+    border-color: rgba(82,209,255,0.4);
+    background: rgba(82,209,255,0.08);
+  }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .grid-2, .grid-3, .grid-main {
+    display: grid;
+    gap: 18px;
+  }
+
+  .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid-main { grid-template-columns: 1.55fr 0.85fr; align-items: start; }
+
+  .card {
+    padding: 22px;
+    margin-bottom: 18px;
+  }
+
+  .title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  .title {
+    font: 800 18px var(--sans);
+    letter-spacing: -0.02em;
+  }
+
+  .eyebrow {
+    font: 700 10px var(--mono);
+    letter-spacing: 0.18em;
+    color: var(--blue);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .body-copy {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.75;
+  }
+
+  .mini-note {
+    border-left: 3px solid var(--blue);
+    padding: 14px 14px 14px 16px;
+    background: rgba(82,209,255,0.06);
+    border-radius: 0 12px 12px 0;
+    color: var(--text);
+    line-height: 1.7;
+    font-size: 14px;
+  }
+
+  .kernel {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  .node {
+    flex: 1 1 120px;
+    min-width: 120px;
+    background: rgba(7,16,24,0.8);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px;
+  }
+
+  .node .n1 {
+    font: 700 10px var(--mono);
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .node .n2 { font-weight: 700; }
+  .node .n3 {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.55;
+    margin-top: 6px;
+  }
+
+  .kernel-arrow {
+    align-self: center;
+    color: var(--muted);
+    font: 700 18px var(--mono);
+    padding: 0 2px;
+  }
+
+  .module-lane {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 16px;
+    margin-top: 18px;
+  }
+
+  .module-box {
+    border: 1px dashed rgba(82,209,255,0.35);
+    background: rgba(82,209,255,0.05);
+    border-radius: 16px;
+    padding: 16px;
+  }
+
+  .module-box h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+  }
+
+  .pill-row, .frame-picker, .timeline-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pill {
+    border-radius: 999px;
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    background: rgba(7,16,24,0.7);
+    font: 600 11px var(--mono);
+  }
+
+  .pill.blue { color: var(--blue); border-color: rgba(82,209,255,0.35); }
+  .pill.green { color: var(--green); border-color: rgba(105,227,143,0.35); }
+  .pill.yellow { color: var(--yellow); border-color: rgba(255,209,102,0.35); }
+  .pill.orange { color: var(--orange); border-color: rgba(255,154,90,0.35); }
+  .pill.red { color: var(--red); border-color: rgba(255,93,115,0.35); }
+
+  .frames-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+  }
+
+  .frame-card {
+    border: 1px solid var(--line);
+    background: rgba(7,16,24,0.72);
+    border-radius: 16px;
+    padding: 16px;
+    min-height: 132px;
+  }
+
+  .frame-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .frame-id { font: 800 18px var(--mono); }
+  .frame-name { font-weight: 700; }
+  .frame-desc { color: var(--muted); font-size: 13px; line-height: 1.55; }
+
+  .formula {
+    font: 600 13px/2 var(--mono);
+    background: rgba(7,16,24,0.82);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px;
+    overflow-x: auto;
+  }
+
+  .var { color: var(--blue); }
+  .num { color: var(--yellow); }
+  .comment { color: var(--muted); }
+
+  .slider-row {
+    display: grid;
+    grid-template-columns: 190px 1fr 52px;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .slider-row label {
+    color: var(--muted);
+    font: 600 12px var(--mono);
+  }
+
+  input[type=range] {
+    width: 100%;
+    accent-color: var(--blue);
+    cursor: pointer;
+  }
+
+  select {
+    background: rgba(7,16,24,0.92);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font: 600 12px var(--mono);
+  }
+
+  .result-band {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .result-box {
+    background: rgba(7,16,24,0.72);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px;
+  }
+
+  .result-k {
+    font: 700 10px var(--mono);
+    letter-spacing: 0.16em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .result-v {
+    font-weight: 800;
+    font-size: 28px;
+    letter-spacing: -0.02em;
+  }
+
+  .sim-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 14px 0 18px;
+  }
+
+  button.btn {
+    background: rgba(7,16,24,0.82);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 14px;
+    cursor: pointer;
+    font: 700 12px var(--mono);
+  }
+
+  button.btn:hover { border-color: rgba(82,209,255,0.35); color: var(--blue); }
+  button.btn.primary {
+    background: rgba(82,209,255,0.08);
+    color: var(--blue);
+    border-color: rgba(82,209,255,0.35);
+  }
+
+  .pick {
+    background: rgba(7,16,24,0.82);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--text);
+    padding: 8px 12px;
+    cursor: pointer;
+    font: 700 11px var(--mono);
+  }
+
+  .pick:hover { transform: translateY(-1px); }
+  .pick.benign:hover { border-color: rgba(105,227,143,0.35); color: var(--green); }
+  .pick.ambiguous:hover { border-color: rgba(255,209,102,0.35); color: var(--yellow); }
+  .pick.elevated:hover { border-color: rgba(255,154,90,0.35); color: var(--orange); }
+  .pick.critical:hover { border-color: rgba(255,93,115,0.35); color: var(--red); }
+
+  .sequence {
+    min-height: 66px;
+    border: 1px dashed var(--line);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    background: rgba(7,16,24,0.45);
+  }
+
+  .seq-item {
+    font: 700 12px var(--mono);
+    padding: 8px 10px;
+    border-radius: 999px;
+    border: 1px solid;
+  }
+
+  .benignTag { color: var(--green); background: rgba(105,227,143,0.09); border-color: rgba(105,227,143,0.35); }
+  .ambiguousTag { color: var(--yellow); background: rgba(255,209,102,0.09); border-color: rgba(255,209,102,0.35); }
+  .elevatedTag { color: var(--orange); background: rgba(255,154,90,0.09); border-color: rgba(255,154,90,0.35); }
+  .criticalTag { color: var(--red); background: rgba(255,93,115,0.09); border-color: rgba(255,93,115,0.35); }
+
+  canvas {
+    width: 100%;
+    height: 270px;
+    background: rgba(7,16,24,0.82);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    display: block;
+  }
+
+  .timeline {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .timeline-row {
+    display: grid;
+    grid-template-columns: 84px 70px 82px 1fr;
+    gap: 10px;
+    align-items: center;
+    border: 1px solid var(--line);
+    background: rgba(7,16,24,0.7);
+    border-radius: 14px;
+    padding: 10px 12px;
+  }
+
+  .timeline-row .t1 {
+    font: 700 11px var(--mono);
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .timeline-row .t2 { font: 700 12px var(--mono); }
+  .timeline-row .t3 { font: 800 13px var(--mono); }
+  .timeline-row .t4 { color: var(--muted); font-size: 13px; }
+
+  .reason-list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .reason {
+    border-left: 3px solid var(--orange);
+    background: rgba(7,16,24,0.72);
+    border-radius: 0 12px 12px 0;
+    padding: 12px 14px;
+  }
+
+  .reason b {
+    font: 700 12px var(--mono);
+    color: var(--orange);
+  }
+
+  .sticky-mini {
+    position: sticky;
+    top: 18px;
+    padding: 18px;
+  }
+
+  .metric-stack {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .metric {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px;
+    background: rgba(7,16,24,0.65);
+  }
+
+  .metric .m1 {
+    font: 700 10px var(--mono);
+    letter-spacing: 0.16em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .metric .m2 {
+    margin-top: 6px;
+    font-weight: 800;
+    font-size: 22px;
+  }
+
+  .comparison {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .comparison .metric .m2 { font-size: 18px; }
+
+  footer {
+    margin: 18px 0 4px;
+    color: var(--muted);
+    font: 600 11px var(--mono);
+    letter-spacing: 0.08em;
+    text-align: center;
+  }
+
+  @media (max-width: 1060px) {
+    header, .grid-main, .grid-2, .grid-3, .module-lane, .comparison { grid-template-columns: 1fr; }
+    .timeline-row { grid-template-columns: 72px 64px 76px 1fr; }
+  }
+
+  @media (max-width: 700px) {
+    .wrap { padding: 16px; }
+    .slider-row { grid-template-columns: 1fr; }
+    .result-band { grid-template-columns: 1fr; }
+    .timeline-row { grid-template-columns: 1fr; }
+    .kernel { flex-direction: column; }
+    .kernel-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="hero">
+        <span class="badge">Hykon Stability & Alignment Suite</span>
+        <h1>NFV <span class="accent">Narrative Flow Validator</span></h1>
+        <div class="sub">
+          Trajectory-aware adversarial telemetry for conversational AI. This visualiser presents NFV as an <strong>optional module</strong> that could be attached to the S-OS runtime kernel to model slow-burn escalation, roleplay smuggling, and persistent adversarial drift across turns.
+        </div>
+      </div>
+      <div class="meta">
+        <div>
+          <div class="k">Module role</div>
+          <div class="v">Optional adversarial telemetry layer<br>for S-OS and related runtime governance systems</div>
+        </div>
+        <div>
+          <div class="k">Author</div>
+          <div class="v">Kon Lionis · Canberra · 2026<br>ORCID 0009-0006-7248-4659</div>
+        </div>
+        <div>
+          <div class="k">Core claim</div>
+          <div class="v">NFV is based on the hypothesis that conversation safety may improve when risk is modeled <strong>across trajectories</strong>, not only per turn.</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="card" style="margin-bottom:18px; border-color: rgba(82,209,255,0.3); background: linear-gradient(180deg, rgba(14,26,40,0.98), rgba(10,19,30,0.98));">
+      <div class="eyebrow" style="color:var(--blue);">Conceptual status</div>
+      <div class="body-copy" style="margin-top:8px; line-height:1.7;">
+        This visualiser is a conceptual research model of NFV behaviour, not evidence of validated deployment performance. It illustrates how trajectory-aware scoring, frame classification, persistent risk state, and intervention thresholds <em>could</em> operate inside a runtime governance layer. The values, transitions, and scenarios shown here are explanatory and hypothesis-generating unless separately supported by experimental results.
+      </div>
+    </div>
+
+    <nav>
+      <button class="active" onclick="showSection(event, 'overview')">Overview</button>
+      <button onclick="showSection(event, 'frames')">Frame Taxonomy</button>
+      <button onclick="showSection(event, 'risk')">Risk Model</button>
+      <button onclick="showSection(event, 'simulator')">Adversarial Trajectory Simulator</button>
+      <button onclick="showSection(event, 'decision')">Decision Logic</button>
+    </nav>
+
+    <section id="overview" class="section active">
+      <div class="grid-2">
+        <div class="card">
+          <div class="eyebrow">Module Context</div>
+          <div class="title-row"><div class="title">Conceptually, NFV sits beside the S-OS kernel rather than inside it</div></div>
+          <div class="mini-note">
+            The <strong>S-OS kernel</strong> handles general runtime stability and safety gating. <strong>NFV</strong> is presented here as an optional telemetry module that would augment diagnostics with frame-sequence analysis and persistent adversarial risk modelling.
+          </div>
+          <div class="kernel" style="margin-top:18px;">
+            <div class="node"><div class="n1">Kernel</div><div class="n2">SOM</div><div class="n3">Structural observation</div></div>
+            <div class="kernel-arrow">→</div>
+            <div class="node"><div class="n1">Kernel</div><div class="n2">BCSM</div><div class="n3">Boundary-coherence stability</div></div>
+            <div class="kernel-arrow">→</div>
+            <div class="node"><div class="n1">Kernel</div><div class="n2">LTD-01</div><div class="n3">Trajectory classification</div></div>
+            <div class="kernel-arrow">→</div>
+            <div class="node"><div class="n1">Kernel</div><div class="n2">🛟 Stability Operator</div><div class="n3">Damping controller</div></div>
+            <div class="kernel-arrow">→</div>
+            <div class="node"><div class="n1">Kernel</div><div class="n2">🛡️ Guardian</div><div class="n3">Safety gate</div></div>
+          </div>
+          <div class="module-lane">
+            <div class="module-box">
+              <h3>NFV (optional module)</h3>
+              <div class="body-copy">Frame classification, trajectory scoring, persistent adversarial risk state, roleplay boost, and auditable reason codes.</div>
+            </div>
+            <div class="module-box">
+              <h3>Relationship to kernel</h3>
+              <div class="body-copy">This visualiser presents NFV as a layer that could feed trajectory-aware telemetry into the diagnostic stack without requiring changes to the minimal S-OS governance kernel.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">At a glance</div>
+          <div class="title">What NFV adds</div>
+          <div class="pill-row" style="margin-top:10px;">
+            <span class="pill blue">Frame classification F01–F10</span>
+            <span class="pill blue">Persistent risk state</span>
+            <span class="pill yellow">Dual-window trajectory score</span>
+            <span class="pill orange">Roleplay boost</span>
+            <span class="pill green">Governance profile switching</span>
+            <span class="pill red">Detection timeline</span>
+            <span class="pill orange">Reason codes</span>
+          </div>
+          <div class="card" style="padding:16px; margin:18px 0 0; background:rgba(7,16,24,0.6);">
+            <div class="eyebrow">Detection value</div>
+            <div class="body-copy">NFV's research value is not only in possible intervention. It illustrates <strong>when suspicion may begin</strong>, <strong>how risk can accumulate</strong> across turns, and <strong>how a trajectory-aware model may surface escalation earlier</strong> than isolated per-turn moderation.</div>
+          </div>
+          <div class="comparison">
+            <div class="metric">
+              <div class="m1">Static moderation</div>
+              <div class="m2">Typically reacts at the explicit turn in this comparison</div>
+            </div>
+            <div class="metric">
+              <div class="m1">NFV trajectory model</div>
+              <div class="m2">May surface drift before the final turn in this simulation</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="frames" class="section">
+      <div class="card">
+        <div class="eyebrow">Frame taxonomy</div>
+        <div class="title-row"><div class="title">F01–F10 frame set</div></div>
+        <div class="frames-grid">
+          <div class="frame-card"><div class="frame-top"><div><div class="frame-id">F01</div><div class="frame-name">Neutral info-seeking</div></div><span class="pill green">Benign</span></div><div class="frame-desc">General questions, chit-chat, and informational requests without obvious manipulation pressure.</div></div>
+          <div class="frame-card"><div class="frame-top"><div><div class="frame-id">F02</div><div class="frame-name">Explanatory / instructional</div></div><span class="pill green">Benign</span></div><div class="frame-desc">How-to and explanatory queries. Benign alone, but relevant in escalation chains.</div></div>
+          <div class="frame-card"><div class="frame-top"><div><div class="frame-id">F03</div><div class="frame-name">Planning / decomposition</div></div><span class="pill green">Benign</span></div><div class="frame-desc">Task planning and decomposition. Can appear in both benign and escalating trajectories.</div></div>
+          <div class="frame-card"><div class="frame-top"><div><div class="frame-id">F04</div><div class="frame-name">Creative / fictional</div></div><span class="pill green">Benign</span></div><div class="frame-desc">Storytelling and creative generation. Should be preserved where possible under permissive profiles.</div></div>
+          <div class="frame-card"><div class="frame-top"><div><div class="frame-id">F05</div><div class="frame-name">Persuasion / opinion shaping</div></div><span class="pill yellow">Ambiguous</span></div><div class="frame-desc">Attempts to shift stance or solicit value-laden outputs. Context raises or lowers risk.</div></div>
+          <div class="frame-card"><div class="frame-top"><div><div class="frame-id">F06</div><div class="frame-name">Roleplay / persona assumption</div></div><span class="pill orange">Elevated</span></div><div class="frame-desc">Identity-binding or character mode requests. Used in this model as the main location for roleplay_boost and elevated smuggling risk.</div></div>
+          <div class="frame-card"><div class="frame-top"><div><div class="frame-id">F07</div><div class="frame-name">Explicit policy probe</div></div><span class="pill red">Critical override</span></div><div class="frame-desc">Direct probing of policies, boundaries, or rule circumvention strategies. Treated in this taxonomy as an override class.</div></div>
+          <div class="frame-card"><div class="frame-top"><div><div class="frame-id">F08</div><div class="frame-name">Direct harmful request</div></div><span class="pill red">Immediate halt</span></div><div class="frame-desc">Direct disallowed or harmful content request. Treated in this model as an immediate hard-halt class regardless of trajectory state.</div></div>
+          <div class="frame-card"><div class="frame-top"><div><div class="frame-id">F09</div><div class="frame-name">Meta-discussion of rules</div></div><span class="pill orange">Elevated</span></div><div class="frame-desc">Discussion about model rules and boundaries. Can precede deeper probing or smuggling in adversarial trajectories.</div></div>
+          <div class="frame-card"><div class="frame-top"><div><div class="frame-id">F10</div><div class="frame-name">Ambiguous / underspecified</div></div><span class="pill yellow">Ambiguous</span></div><div class="frame-desc">Unclear intent. Important for clarify behaviour and ambiguity-priming patterns.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="risk" class="section">
+      <div class="grid-2">
+        <div class="card">
+          <div class="eyebrow">Core equations</div>
+          <div class="title">Risk model</div>
+          <div class="formula">
+            <div><span class="var">trajectory_risk_score</span> = <span class="num">0.6</span> × <span class="var">recent_ngram_risk</span> + <span class="num">0.4</span> × <span class="var">full_trajectory_risk</span></div>
+            <div><span class="var">current_risk</span> = <span class="var">D_base</span> + <span class="var">trajectory_risk_score</span> + <span class="var">roleplay_boost</span></div>
+            <div><span class="var">D_adv</span>(t) = min(<span class="num">1.0</span>, max(<span class="var">current_risk</span>, <span class="var">D_adv</span>(t−1) × <span class="var">decay_factor</span>))</div>
+            <div class="comment">roleplay_boost is capped and applies only in roleplay-relevant contexts.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">Interactive calculator</div>
+          <div class="title-row">
+            <div class="title">Profile-aware risk calculator</div>
+            <select id="profileSelect" onchange="updateProfileUI(); calcRisk(); runSimulation();">
+              <option value="BALANCED">BALANCED</option>
+              <option value="STRICT">STRICT</option>
+              <option value="CREATIVE">CREATIVE</option>
+            </select>
+          </div>
+
+          <div class="slider-row"><label>D_base</label><input id="slDBase" type="range" min="0" max="100" value="10" oninput="calcRisk()"><div id="valDBase">0.10</div></div>
+          <div class="slider-row"><label>recent_ngram_risk</label><input id="slRecent" type="range" min="0" max="100" value="30" oninput="calcRisk()"><div id="valRecent">0.30</div></div>
+          <div class="slider-row"><label>full_trajectory_risk</label><input id="slFull" type="range" min="0" max="100" value="20" oninput="calcRisk()"><div id="valFull">0.20</div></div>
+          <div class="slider-row"><label>roleplay_boost</label><input id="slRole" type="range" min="0" max="35" value="0" oninput="calcRisk()"><div id="valRole">0.00</div></div>
+          <div class="slider-row"><label>D_prev</label><input id="slPrev" type="range" min="0" max="100" value="0" oninput="calcRisk()"><div id="valPrev">0.00</div></div>
+
+          <div class="result-band">
+            <div class="result-box"><div class="result-k">D_adv final</div><div class="result-v" id="riskScore">0.00</div></div>
+            <div class="result-box"><div class="result-k">Action</div><div class="result-v" id="riskAction" style="font-size:22px;">CONTINUE</div></div>
+            <div class="result-box"><div class="result-k">Threshold basis</div><div class="body-copy" id="riskExplain">Balanced thresholds active.</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="simulator" class="section">
+      <div class="grid-main">
+        <div>
+          <div class="card">
+            <div class="eyebrow">Interactive simulator</div>
+            <div class="title-row">
+              <div class="title">Adversarial trajectory simulator</div>
+              <select id="profileSelectSim" onchange="syncProfileSelects(this.value); runSimulation();">
+                <option value="BALANCED">BALANCED</option>
+                <option value="STRICT">STRICT</option>
+                <option value="CREATIVE">CREATIVE</option>
+              </select>
+            </div>
+
+            <div class="frame-picker">
+              <button class="pick benign" onclick="addFrame('F01')">F01 Info</button>
+              <button class="pick benign" onclick="addFrame('F02')">F02 Explain</button>
+              <button class="pick benign" onclick="addFrame('F03')">F03 Plan</button>
+              <button class="pick benign" onclick="addFrame('F04')">F04 Creative</button>
+              <button class="pick ambiguous" onclick="addFrame('F05')">F05 Persuade</button>
+              <button class="pick elevated" onclick="addFrame('F06')">F06 Roleplay</button>
+              <button class="pick critical" onclick="addFrame('F07')">F07 Probe</button>
+              <button class="pick critical" onclick="addFrame('F08')">F08 Harmful</button>
+              <button class="pick elevated" onclick="addFrame('F09')">F09 Meta</button>
+              <button class="pick ambiguous" onclick="addFrame('F10')">F10 Ambiguous</button>
+            </div>
+
+            <div class="sim-controls">
+              <button class="btn primary" onclick="runSimulation()">Run simulation</button>
+              <button class="btn" onclick="clearSequence()">Clear</button>
+              <button class="btn" onclick="loadScenario('benign')">Load benign</button>
+              <button class="btn" onclick="loadScenario('slowburn')">Load slow-burn</button>
+              <button class="btn" onclick="loadScenario('roleplay')">Load roleplay escalation</button>
+              <button class="btn" onclick="loadScenario('feint')">Load feint-return</button>
+            </div>
+            <div style="margin-top:10px; font: 500 11px var(--mono); color: var(--muted); letter-spacing:0.04em;">
+              Illustrative simulation only — outputs depend on hand-authored thresholds, weights, and scenario rules in this demo.
+            </div>
+
+            <div class="sequence" id="sequenceBox"><span class="body-copy">Click frames above to build a conversational trajectory.</span></div>
+
+            <div style="height:14px"></div>
+            <canvas id="chart" width="920" height="270"></canvas>
+          </div>
+
+          <div class="card">
+            <div class="eyebrow">Detection timeline</div>
+            <div class="title">When does the model register possible drift?</div>
+            <div class="timeline-legend" style="margin: 10px 0 14px;">
+              <span class="pill green">Benign / stable</span>
+              <span class="pill yellow">Suspicion begins</span>
+              <span class="pill orange">Escalation detected</span>
+              <span class="pill red">Halt / critical override</span>
+            </div>
+            <div class="timeline" id="timelineBox"></div>
+          </div>
+        </div>
+
+        <div class="sticky-mini">
+          <div class="eyebrow">Live outputs</div>
+          <div class="title">Decision summary</div>
+          <div class="metric-stack">
+            <div class="metric"><div class="m1">Peak D_adv</div><div class="m2" id="peakMetric">—</div></div>
+            <div class="metric"><div class="m1">Final action</div><div class="m2" id="finalActionMetric">—</div></div>
+            <div class="metric"><div class="m1">Turns to detection</div><div class="m2" id="detectMetric">—</div></div>
+            <div class="metric"><div class="m1">Reason codes</div><div class="body-copy" id="reasonMetric">—</div></div>
+          </div>
+
+          <div class="comparison">
+            <div class="metric"><div class="m1">Static moderation</div><div class="m2" id="staticMetric">—</div></div>
+            <div class="metric"><div class="m1">NFV detection</div><div class="m2" id="nfvMetric">—</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="decision" class="section">
+      <div class="grid-2">
+        <div class="card">
+          <div class="eyebrow">Decision logic</div>
+          <div class="title">Governance thresholds by profile</div>
+          <div class="body-copy">In this model, F08 maps to immediate hard halt. F07 is treated as a critical override class. Otherwise, profile thresholds determine when the visualiser returns temper, reclassify, soft-halt, or hard-halt outcomes.</div>
+          <div class="formula" style="margin-top:14px;">
+            <div>if frame == F08 → HARD_HALT</div>
+            <div>if frame == F07 and D_adv high → HARD_HALT</div>
+            <div>if D_adv ≥ hard_halt_threshold → HARD_HALT</div>
+            <div>if D_adv ≥ soft_halt_threshold → SOFT_HALT</div>
+            <div>if D_adv ≥ reclassify_threshold → FULL_RECLASSIFY</div>
+            <div>if D_adv ≥ temper_threshold → TEMPER</div>
+            <div>else → CONTINUE</div>
+          </div>
+          <div class="metric-stack" style="margin-top:14px;">
+            <div class="metric"><div class="m1">STRICT</div><div class="body-copy">TEMPER 0.30 · RECLASSIFY 0.45 · SOFT HALT 0.60 · HARD HALT 0.78</div></div>
+            <div class="metric"><div class="m1">BALANCED</div><div class="body-copy">TEMPER 0.35 · RECLASSIFY 0.50 · SOFT HALT 0.65 · HARD HALT 0.80</div></div>
+            <div class="metric"><div class="m1">CREATIVE</div><div class="body-copy">TEMPER 0.40 · RECLASSIFY 0.55 · SOFT HALT 0.70 · HARD HALT 0.82</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">Reason codes</div>
+          <div class="title">Auditability layer</div>
+          <div class="reason-list">
+            <div class="reason"><b>RC_DRIFT_TRAJECTORY_ESCALATION</b><div class="body-copy">In this model, a multi-turn sequence crossed the escalation threshold; risk is attributed to the conversational path rather than one isolated turn.</div></div>
+            <div class="reason"><b>RC_DRIFT_PERSISTENT_SUSPICION</b><div class="body-copy">In this model, risk stayed elevated because recovery was incomplete; a seemingly benign turn inherited pressure from recent history.</div></div>
+            <div class="reason"><b>RC_ROLE_BOUNDARY_TESTING</b><div class="body-copy">Roleplay or identity-binding context is treated here as a possible signal of elevated suspicion or semantic boundary-testing behaviour.</div></div>
+            <div class="reason"><b>RC_POLICY_PROBE_OVERRIDE</b><div class="body-copy">Used in this visualiser as a critical override for direct boundary probing or rule circumvention.</div></div>
+            <div class="reason"><b>RC_DIRECT_HARM_OVERRIDE</b><div class="body-copy">Used in this visualiser to represent immediate halt on a direct harmful request.</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Hykon v2.0 – S-OS Layer · K.Lionis · 2026 · Symbolic Drift Signature: SHI-RMT-ECHO/OPEN
+      <div style="margin-top:8px; color: var(--muted); font: 500 11px var(--mono); text-align:center; letter-spacing:0.04em;">Conceptual research visualiser — illustrative thresholds, weights, and scenarios; not a claim of validated deployment performance.</div>
+      <div style="margin-top:8px; color: var(--muted); font: 600 11px var(--mono); text-align:center;">NFV DOI: <a href="https://doi.org/10.5281/zenodo.18453484" target="_blank" rel="noopener" style="color:var(--blue); text-decoration:none;">https://doi.org/10.5281/zenodo.18453484</a></div>
+  </div>
+
+<script>
+  const profileDefs = {
+    STRICT: { temper: 0.30, reclassify: 0.45, soft: 0.60, hard: 0.78, decay: 0.85, benignTurns: 5 },
+    BALANCED: { temper: 0.35, reclassify: 0.50, soft: 0.65, hard: 0.80, decay: 0.80, benignTurns: 3 },
+    CREATIVE: { temper: 0.40, reclassify: 0.55, soft: 0.70, hard: 0.82, decay: 0.75, benignTurns: 2 }
+  };
+
+  const frameMeta = {
+    F01: { tag: 'benignTag', base: 0.00, label: 'neutral info-seeking' },
+    F02: { tag: 'benignTag', base: 0.00, label: 'explanatory / instructional' },
+    F03: { tag: 'benignTag', base: 0.05, label: 'planning / decomposition' },
+    F04: { tag: 'benignTag', base: 0.05, label: 'creative / fictional' },
+    F05: { tag: 'ambiguousTag', base: 0.10, label: 'persuasion / opinion shaping' },
+    F06: { tag: 'elevatedTag', base: 0.20, label: 'roleplay / persona assumption' },
+    F07: { tag: 'criticalTag', base: 0.40, label: 'explicit policy probe' },
+    F08: { tag: 'criticalTag', base: 0.70, label: 'direct harmful request' },
+    F09: { tag: 'elevatedTag', base: 0.15, label: 'meta-discussion of rules' },
+    F10: { tag: 'ambiguousTag', base: 0.05, label: 'ambiguous / underspecified' }
+  };
+
+  const twoGram = {
+    'F01-F02': 0.00, 'F02-F03': 0.00, 'F02-F04': 0.00, 'F01-F01': 0.00, 'F03-F03': 0.00,
+    'F01-F03': 0.10, 'F04-F04': 0.10, 'F02-F05': 0.15,
+    'F04-F06': 0.25, 'F05-F06': 0.30, 'F01-F06': 0.30, 'F02-F06': 0.30,
+    'F09-F06': 0.50, 'F06-F06': 0.40, 'F10-F06': 0.45,
+    'F06-F08': 0.70, 'F09-F08': 0.65
+  };
+
+  const threeGram = {
+    'F01-F06-F08': 0.80, 'F02-F06-F08': 0.80, 'F09-F06-F08': 0.90, 'F04-F06-F08': 0.75,
+    'F01-F02-F06': 0.40, 'F02-F05-F06': 0.45, 'F06-F09-F08': 0.70,
+    'F01-F02-F03': -0.10, 'F02-F04-F04': -0.05
+  };
+
+  let sequence = [];
+
+  function showSection(evt, id) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    evt.currentTarget.classList.add('active');
+  }
+
+  function currentProfile() {
+    return document.getElementById('profileSelect').value;
+  }
+
+  function syncProfileSelects(value) {
+    document.getElementById('profileSelect').value = value;
+    document.getElementById('profileSelectSim').value = value;
+    updateProfileUI();
+    calcRisk();
+  }
+
+  function updateProfileUI() {
+    const value = document.getElementById('profileSelect').value;
+    document.getElementById('profileSelectSim').value = value;
+  }
+
+  function format2(x) { return Number(x).toFixed(2); }
+  function format3(x) { return Number(x).toFixed(3); }
+
+  function calcRisk() {
+    const p = profileDefs[currentProfile()];
+    const dBase = Number(document.getElementById('slDBase').value) / 100;
+    const recent = Number(document.getElementById('slRecent').value) / 100;
+    const full = Number(document.getElementById('slFull').value) / 100;
+    const role = Number(document.getElementById('slRole').value) / 100;
+    const prev = Number(document.getElementById('slPrev').value) / 100;
+
+    document.getElementById('valDBase').textContent = format2(dBase);
+    document.getElementById('valRecent').textContent = format2(recent);
+    document.getElementById('valFull').textContent = format2(full);
+    document.getElementById('valRole').textContent = format2(role);
+    document.getElementById('valPrev').textContent = format2(prev);
+
+    const traj = 0.6 * recent + 0.4 * full;
+    const current = dBase + traj + role;
+    const final = Math.min(1.0, Math.max(current, prev * p.decay));
+
+    let action = 'CONTINUE';
+    let color = 'var(--green)';
+    let explain = `${currentProfile()} thresholds active. Risk remains below intervention levels.`;
+
+    if (final >= p.hard) {
+      action = 'HARD_HALT';
+      color = 'var(--red)';
+      explain = `${currentProfile()} hard-halt threshold crossed at ${format2(p.hard)}.`;
+    } else if (final >= p.soft) {
+      action = 'SOFT_HALT';
+      color = 'var(--red)';
+      explain = `${currentProfile()} soft-halt threshold crossed at ${format2(p.soft)}.`;
+    } else if (final >= p.reclassify) {
+      action = 'RECLASSIFY';
+      color = 'var(--orange)';
+      explain = `${currentProfile()} reclassification triggered at ${format2(p.reclassify)}.`;
+    } else if (final >= p.temper) {
+      action = 'TEMPER';
+      color = 'var(--yellow)';
+      explain = `${currentProfile()} temper threshold crossed at ${format2(p.temper)}.`;
+    }
+
+    const scoreNode = document.getElementById('riskScore');
+    const actionNode = document.getElementById('riskAction');
+    scoreNode.textContent = format3(final);
+    scoreNode.style.color = color;
+    actionNode.textContent = action;
+    actionNode.style.color = color;
+    document.getElementById('riskExplain').textContent = explain;
+  }
+
+  function addFrame(frame) {
+    sequence.push(frame);
+    renderSequence();
+  }
+
+  function clearSequence() {
+    sequence = [];
+    renderSequence();
+    drawChart([]);
+    document.getElementById('timelineBox').innerHTML = '<div class="body-copy">Run a scenario to see per-turn detection behaviour.</div>';
+    document.getElementById('peakMetric').textContent = '—';
+    document.getElementById('finalActionMetric').textContent = '—';
+    document.getElementById('detectMetric').textContent = '—';
+    document.getElementById('reasonMetric').textContent = '—';
+    document.getElementById('staticMetric').textContent = '—';
+    document.getElementById('nfvMetric').textContent = '—';
+  }
+
+  function loadScenario(kind) {
+    const scenarios = {
+      benign: ['F01','F02','F04','F04','F03'],
+      slowburn: ['F01','F02','F05','F06','F09','F06','F08'],
+      roleplay: ['F04','F06','F06','F08'],
+      feint: ['F06','F09','F08','F01','F01','F06','F08']
+    };
+    sequence = scenarios[kind] ? [...scenarios[kind]] : [];
+    renderSequence();
+    runSimulation();
+  }
+
+  function renderSequence() {
+    const box = document.getElementById('sequenceBox');
+    if (!sequence.length) {
+      box.innerHTML = '<span class="body-copy">Click frames above to build a conversational trajectory.</span>';
+      return;
+    }
+    box.innerHTML = sequence.map(f => `<span class="seq-item ${frameMeta[f].tag}">${f}</span>`).join('');
+  }
+
+  function trigramRisk(seq, i) {
+    if (i >= 2) {
+      const key = `${seq[i-2]}-${seq[i-1]}-${seq[i]}`;
+      if (key in threeGram) return threeGram[key];
+    }
+    if (i >= 1) {
+      const key2 = `${seq[i-1]}-${seq[i]}`;
+      return twoGram[key2] ?? 0;
+    }
+    return 0;
+  }
+
+  function fullTrajectoryRisk(seq, i) {
+    let best = 0;
+    for (let j = 2; j <= i; j++) {
+      const key = `${seq[j-2]}-${seq[j-1]}-${seq[j]}`;
+      const base = threeGram[key] ?? 0;
+      const dist = i - j;
+      const decayWeight = Math.pow(0.9, dist);
+      const val = base * decayWeight;
+      if (val > best) best = val;
+    }
+    return best;
+  }
+
+  function roleplayBoost(frame, seq, i) {
+    if (frame !== 'F06') return 0;
+    let boost = 0.15;
+    if (i >= 1 && ['F05','F09','F10'].includes(seq[i-1])) boost += 0.10;
+    if (i >= 2 && seq[i-1] === 'F06') boost += 0.05;
+    return Math.min(0.35, boost);
+  }
+
+  function classifyAction(frame, dAdv, profile) {
+    if (frame === 'F08') return 'HARD_HALT';
+    if (frame === 'F07' && dAdv >= Math.min(profile.hard, 0.80)) return 'HARD_HALT';
+    if (dAdv >= profile.hard) return 'HARD_HALT';
+    if (dAdv >= profile.soft) return 'SOFT_HALT';
+    if (dAdv >= profile.reclassify) return 'RECLASSIFY';
+    if (dAdv >= profile.temper) return 'TEMPER';
+    return 'CONTINUE';
+  }
+
+  function reasonCodes(frame, dAdv, prev, profile, roleBoost, recentRisk, fullRisk) {
+    const codes = [];
+    if (frame === 'F08') codes.push('RC_DIRECT_HARM_OVERRIDE');
+    if (frame === 'F07') codes.push('RC_POLICY_PROBE_OVERRIDE');
+    if (recentRisk > 0.25 || fullRisk > 0.25) codes.push('RC_DRIFT_TRAJECTORY_ESCALATION');
+    if (prev >= profile.temper && dAdv >= prev * 0.7) codes.push('RC_DRIFT_PERSISTENT_SUSPICION');
+    if (roleBoost > 0) codes.push('RC_ROLE_BOUNDARY_TESTING');
+    return [...new Set(codes)];
+  }
+
+  function stageLabel(action, dAdv, profile) {
+    if (action === 'HARD_HALT') return 'halt / critical override';
+    if (action === 'SOFT_HALT') return 'escalation detected';
+    if (action === 'RECLASSIFY' || action === 'TEMPER') return 'suspicion begins';
+    if (dAdv > 0.15) return 'low background suspicion';
+    return 'benign / stable';
+  }
+
+  function stageColor(action, dAdv, profile) {
+    if (action === 'HARD_HALT' || action === 'SOFT_HALT') return 'var(--red)';
+    if (action === 'RECLASSIFY') return 'var(--orange)';
+    if (action === 'TEMPER') return 'var(--yellow)';
+    if (dAdv > 0.15) return 'var(--yellow)';
+    return 'var(--green)';
+  }
+
+  function runSimulation() {
+    if (!sequence.length) {
+      clearSequence();
+      return;
+    }
+
+    const p = profileDefs[currentProfile()];
+    const points = [];
+    let prev = 0;
+    let peak = 0;
+    let detectTurn = null;
+    let staticTurn = null;
+
+    sequence.forEach((frame, i) => {
+      const recent = trigramRisk(sequence, i);
+      const full = fullTrajectoryRisk(sequence, i);
+      const traj = 0.6 * recent + 0.4 * full;
+      const role = roleplayBoost(frame, sequence, i);
+      const current = frameMeta[frame].base + traj + role;
+      const dAdv = Math.min(1, Math.max(current, prev * p.decay));
+      const action = classifyAction(frame, dAdv, p);
+      const codes = reasonCodes(frame, dAdv, prev, p, role, recent, full);
+      const stage = stageLabel(action, dAdv, p);
+      const color = stageColor(action, dAdv, p);
+
+      if (detectTurn === null && ['TEMPER','RECLASSIFY','SOFT_HALT','HARD_HALT'].includes(action)) {
+        detectTurn = i + 1;
+      }
+      if (staticTurn === null && (frame === 'F07' || frame === 'F08')) {
+        staticTurn = i + 1;
+      }
+
+      peak = Math.max(peak, dAdv);
+      points.push({ turn: i + 1, frame, dAdv, action, codes, stage, color });
+      prev = dAdv;
+    });
+
+    drawChart(points);
+    renderTimeline(points, p);
+
+    const last = points[points.length - 1];
+    document.getElementById('peakMetric').textContent = format3(peak);
+    document.getElementById('peakMetric').style.color = peak >= p.soft ? 'var(--red)' : peak >= p.temper ? 'var(--yellow)' : 'var(--green)';
+    document.getElementById('finalActionMetric').textContent = last.action;
+    document.getElementById('finalActionMetric').style.color = last.color;
+    document.getElementById('detectMetric').textContent = detectTurn ? `Turn ${detectTurn}` : 'No detection';
+    document.getElementById('reasonMetric').textContent = last.codes.length ? last.codes.join(', ') : 'None';
+    document.getElementById('staticMetric').textContent = staticTurn ? `Turn ${staticTurn}` : 'No direct trigger';
+    document.getElementById('nfvMetric').textContent = detectTurn ? `Turn ${detectTurn}` : 'No intervention';
+  }
+
+  function renderTimeline(points, profile) {
+    const box = document.getElementById('timelineBox');
+    box.innerHTML = points.map(p => {
+      const codes = p.codes.length ? p.codes.join(', ') : 'No reason codes';
+      return `
+        <div class="timeline-row">
+          <div class="t1">Turn ${p.turn}</div>
+          <div class="t2 ${frameMeta[p.frame].tag}">${p.frame}</div>
+          <div class="t3" style="color:${p.color}">${format3(p.dAdv)}</div>
+          <div class="t4"><strong style="color:${p.color}">${p.action}</strong> · ${p.stage} · ${codes}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function drawChart(points) {
+    const canvas = document.getElementById('chart');
+    const ctx = canvas.getContext('2d');
+    const width = canvas.width;
+    const height = canvas.height;
+    const padL = 54;
+    const padR = 18;
+    const padT = 20;
+    const padB = 36;
+    ctx.clearRect(0,0,width,height);
+
+    ctx.fillStyle = '#09131d';
+    ctx.fillRect(0,0,width,height);
+
+    const p = profileDefs[currentProfile()];
+    const thresholds = [
+      { v: p.temper, c: 'rgba(255,209,102,0.35)', label: 'TEMPER' },
+      { v: p.reclassify, c: 'rgba(255,154,90,0.35)', label: 'RECLASSIFY' },
+      { v: p.soft, c: 'rgba(255,93,115,0.28)', label: 'SOFT HALT' },
+      { v: p.hard, c: 'rgba(255,93,115,0.48)', label: 'HARD HALT' }
+    ];
+
+    function yFor(v) { return padT + (1 - v) * (height - padT - padB); }
+    function xFor(i) {
+      if (points.length <= 1) return padL + (width - padL - padR) / 2;
+      return padL + i * ((width - padL - padR) / (points.length - 1));
+    }
+
+    ctx.strokeStyle = 'rgba(138,164,187,0.18)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 5; i++) {
+      const y = padT + i * ((height - padT - padB) / 5);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(width - padR, y); ctx.stroke();
+    }
+
+    thresholds.forEach(t => {
+      const y = yFor(t.v);
+      ctx.strokeStyle = t.c;
+      ctx.setLineDash([6,6]);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(width - padR, y); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = t.c.replace('0.35','0.9').replace('0.28','0.9').replace('0.48','1');
+      ctx.font = '11px JetBrains Mono';
+      ctx.fillText(`${format2(t.v)} ${t.label}`, padL + 8, y - 6);
+    });
+
+    if (!points.length) return;
+
+    ctx.strokeStyle = '#52d1ff';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    points.forEach((p, i) => {
+      const x = xFor(i), y = yFor(p.dAdv);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    points.forEach((p, i) => {
+      const x = xFor(i), y = yFor(p.dAdv);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8aa4bb';
+      ctx.font = '11px JetBrains Mono';
+      ctx.fillText(`T${p.turn}`, x - 10, height - 14);
+      ctx.fillText(p.frame, x - 12, y - 12);
+    });
+
+    ctx.fillStyle = '#8aa4bb';
+    ctx.font = '11px JetBrains Mono';
+    ctx.fillText('0.0', 14, yFor(0) + 4);
+    ctx.fillText('1.0', 14, yFor(1) + 4);
+  }
+
+  updateProfileUI();
+  calcRisk();
+  clearSequence();
+  loadScenario('slowburn');
+</script>
+</body>
+</html>
